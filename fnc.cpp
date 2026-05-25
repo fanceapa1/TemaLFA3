@@ -4,6 +4,7 @@
 #include <string>
 #include <set>
 #include <algorithm>
+#include <map>
 
 using namespace std;
 
@@ -106,6 +107,45 @@ int main()
         }
     }
 
+    map<char, set<char>> reachable;
+    for (char n : nonTerminals) {
+        reachable[n].insert(n);
+    }
+
+    bool unit_changed = true;
+    while (unit_changed) {
+        unit_changed = false;
+        for (char A : nonTerminals) {
+            for (char B : reachable[A]) {
+                for (const auto& p : newProductions) {
+                    if (p.first == B && p.second.length() == 1 &&
+                        find(nonTerminals.begin(), nonTerminals.end(), p.second[0]) != nonTerminals.end()) {
+
+                        if (reachable[A].insert(p.second[0]).second) {
+                            unit_changed = true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    set<pair<char, string>> finalProductions;
+    for (char A : nonTerminals) {
+        for (char B : reachable[A]) {
+            for (const auto& p : newProductions) {
+                if (p.first == B) {
+                    bool is_unit = (p.second.length() == 1 &&
+                                    find(nonTerminals.begin(), nonTerminals.end(), p.second[0]) != nonTerminals.end());
+
+                    if (!is_unit) {
+                        finalProductions.insert({A, p.second});
+                    }
+                }
+            }
+        }
+    }
+
     for (size_t i = 0; i < nonTerminals.size(); ++i) {
         fout << nonTerminals[i] << (i + 1 == nonTerminals.size() ? "" : " ");
     }
@@ -116,8 +156,8 @@ int main()
     }
     fout << "\n";
 
-    fout << newProductions.size() << "\n";
-    for (const auto& p : newProductions) {
+    fout << finalProductions.size() << "\n";
+    for (const auto& p : finalProductions) {
         fout << p.first << " " << p.second << "\n";
     }
 
