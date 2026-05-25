@@ -14,10 +14,6 @@ int main()
     ifstream fin("input.txt");
     ofstream fout("output.txt");
 
-    if (!fin.is_open()) {
-        return 1;
-    }
-
     string line;
 
     vector<char> nonTerminals;

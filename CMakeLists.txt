@@ -4,4 +4,5 @@ project(TemaLFA3)
 set(CMAKE_CXX_STANDARD 14)
 
 add_executable(TemaLFA3
-        main.cpp)
+        genCuv.cpp)
+add_executable(fnc fnc.cpp)
