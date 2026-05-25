@@ -8,7 +8,7 @@
 
 using namespace std;
 
-void generateCombinations(const string& rhs, const set<char>& nullables, size_t index, const string& current, set<string>& results) {
+void generateCombinations(const string& rhs, const set<char>& nullables, size_t const index, const string& current, set<string>& results) {
     if (index == rhs.length()) {
         if (!current.empty()) {
             results.insert(current);
@@ -107,21 +107,21 @@ int main()
         }
     }
 
-    map<char, set<char>> reachable;
+    map<char, set<char>> reachableUnit;
     for (char n : nonTerminals) {
-        reachable[n].insert(n);
+        reachableUnit[n].insert(n);
     }
 
     bool unit_changed = true;
     while (unit_changed) {
         unit_changed = false;
         for (char A : nonTerminals) {
-            for (char B : reachable[A]) {
+            for (char B : reachableUnit[A]) {
                 for (const auto& p : newProductions) {
                     if (p.first == B && p.second.length() == 1 &&
                         find(nonTerminals.begin(), nonTerminals.end(), p.second[0]) != nonTerminals.end()) {
 
-                        if (reachable[A].insert(p.second[0]).second) {
+                        if (reachableUnit[A].insert(p.second[0]).second) {
                             unit_changed = true;
                         }
                     }
@@ -132,7 +132,7 @@ int main()
 
     set<pair<char, string>> finalProductions;
     for (char A : nonTerminals) {
-        for (char B : reachable[A]) {
+        for (char B : reachableUnit[A]) {
             for (const auto& p : newProductions) {
                 if (p.first == B) {
                     bool is_unit = (p.second.length() == 1 &&
@@ -145,6 +145,90 @@ int main()
             }
         }
     }
+
+    set<char> terminating;
+    for (char term : terminals) {
+        terminating.insert(term);
+    }
+
+    bool term_changed = true;
+    while (term_changed) {
+        term_changed = false;
+        for (const auto& p : finalProductions) {
+            if (terminating.find(p.first) == terminating.end()) {
+                bool all_terminating = true;
+                for (char c : p.second) {
+                    if (terminating.find(c) == terminating.end()) {
+                        all_terminating = false;
+                        break;
+                    }
+                }
+                if (all_terminating) {
+                    terminating.insert(p.first);
+                    term_changed = true;
+                }
+            }
+        }
+    }
+
+    set<pair<char, string>> termFilteredProductions;
+    for (const auto& p : finalProductions) {
+        if (terminating.find(p.first) != terminating.end()) {
+            bool keep = true;
+            for (char c : p.second) {
+                if (terminating.find(c) == terminating.end()) {
+                    keep = false;
+                    break;
+                }
+            }
+            if (keep) {
+                termFilteredProductions.insert(p);
+            }
+        }
+    }
+    finalProductions = termFilteredProductions;
+
+    set<char> reachable;
+    reachable.insert(startSymbol);
+
+    bool reach_changed = true;
+    while (reach_changed) {
+        reach_changed = false;
+        for (const auto& p : finalProductions) {
+            if (reachable.find(p.first) != reachable.end()) {
+                for (char c : p.second) {
+                    if (reachable.find(c) == reachable.end()) {
+                        reachable.insert(c);
+                        reach_changed = true;
+                    }
+                }
+            }
+        }
+    }
+
+    set<pair<char, string>> completelyFinalProductions;
+    for (const auto& p : finalProductions) {
+        if (reachable.find(p.first) != reachable.end()) {
+            completelyFinalProductions.insert(p);
+        }
+    }
+    finalProductions = completelyFinalProductions;
+
+    vector<char> finalNonTerminals;
+    for (char nonTerm : nonTerminals) {
+        if (terminating.find(nonTerm) != terminating.end() && reachable.find(nonTerm) != reachable.end()) {
+            finalNonTerminals.push_back(nonTerm);
+        }
+    }
+    nonTerminals = finalNonTerminals;
+
+    vector<char> finalTerminals;
+    for (char term : terminals) {
+        if (reachable.find(term) != reachable.end()) {
+            finalTerminals.push_back(term);
+        }
+    }
+    terminals = finalTerminals;
 
     for (size_t i = 0; i < nonTerminals.size(); ++i) {
         fout << nonTerminals[i] << (i + 1 == nonTerminals.size() ? "" : " ");
