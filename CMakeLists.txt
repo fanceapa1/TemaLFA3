@@ -6,3 +6,4 @@ set(CMAKE_CXX_STANDARD 14)
 add_executable(TemaLFA3
         genCuv.cpp)
 add_executable(fnc fnc.cpp)
+add_executable(cyk cyk.cpp)

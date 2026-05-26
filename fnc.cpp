@@ -40,6 +40,7 @@ int main()
     while (ss_nt >> nt) {
         nonTerminals.push_back(nt);
     }
+    vector<char> originalNonTerminals = nonTerminals;
 
     vector<char> terminals;
     getline(fin, line);
@@ -48,6 +49,7 @@ int main()
     while (ss_t >> t) {
         terminals.push_back(t);
     }
+    vector<char> originalTerminals = terminals;
 
     int numProductions;
     fin >> numProductions;
@@ -222,6 +224,10 @@ int main()
     }
     nonTerminals = finalNonTerminals;
 
+    if (find(nonTerminals.begin(), nonTerminals.end(), startSymbol) == nonTerminals.end()) {
+        nonTerminals.push_back(startSymbol);
+    }
+
     vector<char> finalTerminals;
     for (char term : terminals) {
         if (reachable.find(term) != reachable.end()) {
@@ -229,6 +235,67 @@ int main()
         }
     }
     terminals = finalTerminals;
+
+    set<char> usedNT(originalNonTerminals.begin(), originalNonTerminals.end());
+    char next_available = 'A';
+    auto get_new_nt = [&]() -> char {
+        while (usedNT.find(next_available) != usedNT.end()) {
+            next_available++;
+        }
+        usedNT.insert(next_available);
+        return next_available;
+    };
+
+    set<pair<char, string>> step3Productions;
+    map<char, char> termToNT;
+
+    for (const auto& p : finalProductions) {
+        if (p.second.length() >= 2) {
+            string new_rhs;
+            for (char c : p.second) {
+                if (find(originalTerminals.begin(), originalTerminals.end(), c) != originalTerminals.end()) {
+                    if (termToNT.find(c) == termToNT.end()) {
+                        char new_nt = get_new_nt();
+                        termToNT[c] = new_nt;
+                        nonTerminals.push_back(new_nt);
+                        step3Productions.insert({new_nt, string(1, c)});
+                    }
+                    new_rhs += termToNT[c];
+                } else {
+                    new_rhs += c;
+                }
+            }
+            step3Productions.insert({p.first, new_rhs});
+        } else {
+            step3Productions.insert(p);
+        }
+    }
+
+    set<pair<char, string>> cnfProductions;
+    map<string, char> pairToNT;
+
+    for (const auto& p : step3Productions) {
+        string currentRHS = p.second;
+
+        while (currentRHS.length() > 2) {
+            string pairStr = currentRHS.substr(0, 2);
+            char new_nt;
+
+            if (pairToNT.find(pairStr) == pairToNT.end()) {
+                new_nt = get_new_nt();
+                pairToNT[pairStr] = new_nt;
+                nonTerminals.push_back(new_nt);
+                cnfProductions.insert({new_nt, pairStr});
+            } else {
+                new_nt = pairToNT[pairStr];
+            }
+
+            currentRHS = string(1, new_nt) + currentRHS.substr(2);
+        }
+        cnfProductions.insert({p.first, currentRHS});
+    }
+
+    finalProductions = cnfProductions;
 
     for (size_t i = 0; i < nonTerminals.size(); ++i) {
         fout << nonTerminals[i] << (i + 1 == nonTerminals.size() ? "" : " ");
